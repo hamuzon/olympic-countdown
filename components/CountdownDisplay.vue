@@ -16,6 +16,8 @@ const isTimeSynced = ref(false);
 let timeOffsetMs = 0;
 let clockIntervalId;
 let syncIntervalId;
+let syncTimeoutId;
+let isActive = false;
 
 const currentTimeLabel = computed(() => {
   if (!currentTimeParts.value.length) {
@@ -79,16 +81,32 @@ async function syncCurrentTime() {
   }
 }
 
+async function syncAtQuarterHourBoundaries() {
+  await syncCurrentTime();
+  if (!isActive) return;
+
+  const intervalMs = 15 * 60 * 1000;
+  const timeMs = Date.now() + timeOffsetMs;
+  const delayMs = intervalMs - (timeMs % intervalMs);
+
+  syncTimeoutId = setTimeout(() => {
+    void syncCurrentTime();
+    syncIntervalId = setInterval(() => void syncCurrentTime(), intervalMs);
+  }, delayMs);
+}
+
 onMounted(() => {
+  isActive = true;
   updateCurrentTime();
   clockIntervalId = setInterval(updateCurrentTime, 1000);
-  void syncCurrentTime();
-  syncIntervalId = setInterval(() => void syncCurrentTime(), 5 * 60 * 1000);
+  void syncAtQuarterHourBoundaries();
 });
 
 onUnmounted(() => {
+  isActive = false;
   clearInterval(clockIntervalId);
   clearInterval(syncIntervalId);
+  clearTimeout(syncTimeoutId);
 });
 </script>
 
