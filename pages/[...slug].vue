@@ -612,6 +612,7 @@ onUnmounted(() => {
       :statusText="statusText"
       :dayText="dayText"
       :timeText="timeText"
+      :lang="lang"
     />
 
     <div class="notice" aria-live="polite">{{ noticeText }}</div>
